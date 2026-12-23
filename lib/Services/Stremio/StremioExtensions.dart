@@ -20,7 +20,7 @@ class StremioExtensions extends ScriptRepoExtensions<StremioSource> {
 
   @override
   String get icon =>
-      'packages/dartotsu_extension_bridge/assets/images/stremio.svg';
+      'packages/dartotsu_extension_bridge/assets/images/stremio.png';
 
   @override
   bool get supportsManga => false;

@@ -300,7 +300,7 @@ class _Host {
         final decoded = jsonDecode(res.stringResult);
         return decoded is String ? decoded : decoded?.toString();
       case 'settings':
-        return callSync('pluginSettings');
+        return settingsWithSaved();
       case 'setPref':
         runtime!.evaluate(
           'storage.set(${jsonEncode(args['key'])}, ${jsonEncode(args['value'])})',
@@ -314,6 +314,25 @@ class _Host {
         return null;
     }
     throw StateError('Unknown op $op');
+  }
+
+  /// `pluginSettings` only declares defaults; show what the user saved.
+  Object? settingsWithSaved() {
+    final declared = callSync('pluginSettings');
+    if (declared is! Map) return declared;
+    for (final entry in declared.entries) {
+      final setting = entry.value;
+      if (setting is! Map) continue;
+      final saved = jsonDecode(
+        runtime!
+            .evaluate(
+              'JSON.stringify(storage.get(${jsonEncode(entry.key)}) ?? null)',
+            )
+            .stringResult,
+      );
+      if (saved != null) setting['value'] = saved;
+    }
+    return declared;
   }
 
   Future<Map<String, Object?>> detail(Map args) async {

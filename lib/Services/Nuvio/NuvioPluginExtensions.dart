@@ -19,7 +19,7 @@ class NuvioPluginExtensions extends ScriptRepoExtensions<NuvioSource> {
 
   @override
   String get icon =>
-      'packages/dartotsu_extension_bridge/assets/images/nuvio.svg';
+      'packages/dartotsu_extension_bridge/assets/images/nuvio.png';
 
   @override
   bool get supportsManga => false;

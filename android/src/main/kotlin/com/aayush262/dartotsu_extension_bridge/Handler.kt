@@ -288,12 +288,28 @@ class Handler(
         val libDir = extractNativeLibraries(apk)
         val optimizedDir = File(context.codeCacheDir, "plugin_opt")
         optimizedDir.mkdirs()
+        blockPluginOat(apk)
         return DexClassLoader(
             apk.absolutePath,
             optimizedDir.absolutePath,
             libDir.absolutePath,
             context.classLoader,
         )
+    }
+
+    // Android 8 to 11 compile the plugin on its own ("quickening"), baking in
+    // the layout of its bundled Kotlin classes while the host's copies are the
+    // ones used at run time, which breaks every Aniyomi search (bridge #16).
+    // A plain file where the oat directory belongs keeps the plugin JIT only.
+    private fun blockPluginOat(apk: File) {
+        if (Build.VERSION.SDK_INT !in Build.VERSION_CODES.O..Build.VERSION_CODES.R) return
+        val oat = File(apk.parentFile, "oat")
+        try {
+            if (oat.isDirectory) oat.deleteRecursively()
+            if (!oat.exists()) oat.createNewFile()
+        } catch (e: Exception) {
+            Logger.log("Could not block plugin oat: ${e.message}", LogLevel.WARNING)
+        }
     }
 
     private fun extractNativeLibraries(apkFile: File): File {

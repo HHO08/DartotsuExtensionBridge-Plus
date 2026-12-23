@@ -179,6 +179,11 @@ class LnReaderSourceMethods extends SourceMethods {
               listPreference: ListPreference(
                 title: label,
                 value: current?.toString(),
+                valueIndex: options
+                    .indexWhere(
+                      (o) => (o as Map)['value']?.toString() == '$current',
+                    )
+                    .clamp(0, options.length),
                 entries: options
                     .map((o) => (o as Map)['label']?.toString() ?? '')
                     .toList(),
@@ -212,6 +217,9 @@ class LnReaderSourceMethods extends SourceMethods {
     try {
       final worker = await _ensureWorker();
       await worker.setPreference(key, value);
+      // Plugins such as Komga read their server url once, when they load.
+      _details.clear();
+      dispose();
       return true;
     } catch (e) {
       Logger.log('LNReader setPreference failed: $e');

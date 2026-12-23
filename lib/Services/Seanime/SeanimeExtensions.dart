@@ -17,7 +17,7 @@ class SeanimeExtensions extends ScriptRepoExtensions<SeanimeSource> {
 
   @override
   String get icon =>
-      'packages/dartotsu_extension_bridge/assets/images/seanime.svg';
+      'packages/dartotsu_extension_bridge/assets/images/seanime.png';
 
   @override
   Set<RepoFormat> get repoFormats => const {RepoFormat.seanime};
