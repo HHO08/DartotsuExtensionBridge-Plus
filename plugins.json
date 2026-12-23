@@ -1,267 +1,267 @@
 [
   {
     "name": "aniyomiAndroid",
-    "versionCode": 37,
-    "versionName": "2.0.35",
+    "versionCode": 38,
+    "versionName": "2.0.36",
     "description": "A plugin that allows you to run Aniyomi extensions on android",
     "author": "aayush262",
-    "createdAt": 1797802339091,
+    "createdAt": 1798055379530,
     "platform": "android",
     "type": "apk",
     "fileName": "aniyomiAndroid-plugin.apk",
     "fileSize": 11839915,
-    "downloadUrl": "https://github.com/aayush2622/DartotsuExtensionBridge/releases/download/latest/aniyomiAndroid-plugin.apk"
+    "downloadUrl": "https://github.com/HHO08/DartotsuExtensionBridge-Plus/releases/download/latest/aniyomiAndroid-plugin.apk"
   },
   {
     "name": "aniyomiDesktop",
-    "versionCode": 50,
-    "versionName": "2.0.48",
+    "versionCode": 51,
+    "versionName": "2.0.49",
     "description": "A plugin that allows you to run Aniyomi extensions on desktop using a custom runtime manager.",
     "author": "aayush262",
-    "createdAt": 1797802337358,
+    "createdAt": 1798055374707,
     "platform": "desktop",
     "type": "jar",
     "fileName": "aniyomiDesktop-plugin.jar",
     "fileSize": 65458224,
-    "downloadUrl": "https://github.com/aayush2622/DartotsuExtensionBridge/releases/download/latest/aniyomiDesktop-plugin.jar"
+    "downloadUrl": "https://github.com/HHO08/DartotsuExtensionBridge-Plus/releases/download/latest/aniyomiDesktop-plugin.jar"
   },
   {
     "name": "aniyomiDesktop",
-    "versionCode": 45,
-    "versionName": "2.0.43",
+    "versionCode": 46,
+    "versionName": "2.0.44",
     "description": "A plugin that allows you to run Aniyomi extensions on desktop using a custom runtime manager.",
     "author": "aayush262",
-    "createdAt": 1797802338505,
+    "createdAt": 1798055375125,
     "platform": "desktopSplit",
     "type": "jar",
     "fileName": "aniyomiDesktop-split.jar",
     "fileSize": 784691,
-    "downloadUrl": "https://github.com/aayush2622/DartotsuExtensionBridge/releases/download/latest/aniyomiDesktop-split.jar",
+    "downloadUrl": "https://github.com/HHO08/DartotsuExtensionBridge-Plus/releases/download/latest/aniyomiDesktop-split.jar",
     "requires": {
-      "desktopCore": 12
+      "desktopCore": 13
     }
   },
   {
     "name": "cloudStreamAndroid",
-    "versionCode": 28,
-    "versionName": "2.0.26",
+    "versionCode": 29,
+    "versionName": "2.0.27",
     "description": "A plugin that allows you to run cloudstream extensions on android",
     "author": "aayush262/Ryan",
-    "createdAt": 1797257504369,
+    "createdAt": 1798055453917,
     "platform": "android",
     "type": "apk",
     "fileName": "cloudStreamAndroid-plugin.apk",
     "fileSize": 12850255,
-    "downloadUrl": "https://github.com/aayush2622/DartotsuExtensionBridge/releases/download/latest/cloudStreamAndroid-plugin.apk"
+    "downloadUrl": "https://github.com/HHO08/DartotsuExtensionBridge-Plus/releases/download/latest/cloudStreamAndroid-plugin.apk"
   },
   {
     "name": "cloudStreamDesktop",
-    "versionCode": 40,
-    "versionName": "2.0.38",
+    "versionCode": 41,
+    "versionName": "2.0.39",
     "description": "A plugin that allows you to run cloudstream extensions on desktop",
     "author": "aayush262/Ryan",
-    "createdAt": 1797257502424,
+    "createdAt": 1798055444267,
     "platform": "desktop",
     "type": "jar",
     "fileName": "cloudStreamDesktop-plugin.jar",
     "fileSize": 82801857,
-    "downloadUrl": "https://github.com/aayush2622/DartotsuExtensionBridge/releases/download/latest/cloudStreamDesktop-plugin.jar"
+    "downloadUrl": "https://github.com/HHO08/DartotsuExtensionBridge-Plus/releases/download/latest/cloudStreamDesktop-plugin.jar"
   },
   {
     "name": "cloudStreamDesktop",
-    "versionCode": 35,
-    "versionName": "2.0.33",
+    "versionCode": 36,
+    "versionName": "2.0.34",
     "description": "A plugin that allows you to run cloudstream extensions on desktop",
     "author": "aayush262/Ryan",
-    "createdAt": 1797257504295,
+    "createdAt": 1798055445675,
     "platform": "desktopSplit",
     "type": "jar",
     "fileName": "cloudStreamDesktop-split.jar",
     "fileSize": 18009010,
-    "downloadUrl": "https://github.com/aayush2622/DartotsuExtensionBridge/releases/download/latest/cloudStreamDesktop-split.jar",
+    "downloadUrl": "https://github.com/HHO08/DartotsuExtensionBridge-Plus/releases/download/latest/cloudStreamDesktop-split.jar",
     "requires": {
-      "desktopCore": 12
+      "desktopCore": 13
     }
   },
   {
     "name": "desktopCore",
-    "versionCode": 12,
-    "versionName": "1.0.12",
+    "versionCode": 13,
+    "versionName": "1.0.13",
     "description": "The libraries and runtime shared by every desktop plugin (kotlin, okhttp, jsoup, ICU, dex2jar, the Android compat layer). Installed once; the desktop plugins load it on their classpath.",
     "author": "aayush262",
-    "createdAt": 1797257537360,
+    "createdAt": 1798055479206,
     "platform": "desktopSplit",
     "type": "jar",
     "fileName": "desktopCore-plugin.jar",
     "fileSize": 64799922,
-    "downloadUrl": "https://github.com/aayush2622/DartotsuExtensionBridge/releases/download/latest/desktopCore-plugin.jar"
+    "downloadUrl": "https://github.com/HHO08/DartotsuExtensionBridge-Plus/releases/download/latest/desktopCore-plugin.jar"
   },
   {
     "name": "ireaderAndroid",
-    "versionCode": 20,
-    "versionName": "2.0.18",
+    "versionCode": 21,
+    "versionName": "2.0.19",
     "description": "A plugin that allows you to run ireader extensions on android",
     "author": "aayush262",
-    "createdAt": 1797257518834,
+    "createdAt": 1798055465802,
     "platform": "android",
     "type": "apk",
     "fileName": "ireaderAndroid-plugin.apk",
     "fileSize": 8175132,
-    "downloadUrl": "https://github.com/aayush2622/DartotsuExtensionBridge/releases/download/latest/ireaderAndroid-plugin.apk"
+    "downloadUrl": "https://github.com/HHO08/DartotsuExtensionBridge-Plus/releases/download/latest/ireaderAndroid-plugin.apk"
   },
   {
     "name": "ireaderDesktop",
-    "versionCode": 34,
-    "versionName": "2.0.32",
+    "versionCode": 35,
+    "versionName": "2.0.33",
     "description": "A plugin that allows you to run ireader extensions on desktop",
     "author": "aayush262",
-    "createdAt": 1797257517970,
+    "createdAt": 1798055464715,
     "platform": "desktop",
     "type": "jar",
     "fileName": "ireaderDesktop-plugin.jar",
     "fileSize": 72299694,
-    "downloadUrl": "https://github.com/aayush2622/DartotsuExtensionBridge/releases/download/latest/ireaderDesktop-plugin.jar"
+    "downloadUrl": "https://github.com/HHO08/DartotsuExtensionBridge-Plus/releases/download/latest/ireaderDesktop-plugin.jar"
   },
   {
     "name": "ireaderDesktop",
-    "versionCode": 28,
-    "versionName": "2.0.26",
+    "versionCode": 29,
+    "versionName": "2.0.27",
     "description": "A plugin that allows you to run ireader extensions on desktop",
     "author": "aayush262",
-    "createdAt": 1797257518793,
+    "createdAt": 1798055465342,
     "platform": "desktopSplit",
     "type": "jar",
     "fileName": "ireaderDesktop-split.jar",
     "fileSize": 7501425,
-    "downloadUrl": "https://github.com/aayush2622/DartotsuExtensionBridge/releases/download/latest/ireaderDesktop-split.jar",
+    "downloadUrl": "https://github.com/HHO08/DartotsuExtensionBridge-Plus/releases/download/latest/ireaderDesktop-split.jar",
     "requires": {
-      "desktopCore": 12
+      "desktopCore": 13
     }
   },
   {
     "name": "kotatsuAndroid",
-    "versionCode": 18,
-    "versionName": "2.0.16",
+    "versionCode": 19,
+    "versionName": "2.0.17",
     "description": "A plugin that allows you to run kotatsu extensions on android",
     "author": "aayush262/Ryan",
-    "createdAt": 1797257538252,
+    "createdAt": 1798055479269,
     "platform": "android",
     "type": "apk",
     "fileName": "kotatsuAndroid-plugin.apk",
     "fileSize": 5603760,
-    "downloadUrl": "https://github.com/aayush2622/DartotsuExtensionBridge/releases/download/latest/kotatsuAndroid-plugin.apk"
+    "downloadUrl": "https://github.com/HHO08/DartotsuExtensionBridge-Plus/releases/download/latest/kotatsuAndroid-plugin.apk"
   },
   {
     "name": "kotatsuDesktop",
-    "versionCode": 35,
-    "versionName": "2.0.33",
+    "versionCode": 36,
+    "versionName": "2.0.34",
     "description": "A plugin that allows you to run kotatsu extensions on desktop",
     "author": "aayush262/Ryan",
-    "createdAt": 1797257536990,
+    "createdAt": 1798055478851,
     "platform": "desktop",
     "type": "jar",
     "fileName": "kotatsuDesktop-plugin.jar",
     "fileSize": 66561713,
-    "downloadUrl": "https://github.com/aayush2622/DartotsuExtensionBridge/releases/download/latest/kotatsuDesktop-plugin.jar"
+    "downloadUrl": "https://github.com/HHO08/DartotsuExtensionBridge-Plus/releases/download/latest/kotatsuDesktop-plugin.jar"
   },
   {
     "name": "kotatsuDesktop",
-    "versionCode": 29,
-    "versionName": "2.0.27",
+    "versionCode": 30,
+    "versionName": "2.0.28",
     "description": "A plugin that allows you to run kotatsu extensions on desktop",
     "author": "aayush262/Ryan",
-    "createdAt": 1797257537312,
+    "createdAt": 1798055479157,
     "platform": "desktopSplit",
     "type": "jar",
     "fileName": "kotatsuDesktop-split.jar",
     "fileSize": 1762218,
-    "downloadUrl": "https://github.com/aayush2622/DartotsuExtensionBridge/releases/download/latest/kotatsuDesktop-split.jar",
+    "downloadUrl": "https://github.com/HHO08/DartotsuExtensionBridge-Plus/releases/download/latest/kotatsuDesktop-split.jar",
     "requires": {
-      "desktopCore": 12
+      "desktopCore": 13
     }
   },
   {
     "name": "shosetsuAndroid",
-    "versionCode": 6,
-    "versionName": "1.0.6",
+    "versionCode": 7,
+    "versionName": "1.0.7",
     "description": "A plugin that allows you to run Shosetsu extensions on android",
     "author": "aayush262",
-    "createdAt": 1797257556586,
+    "createdAt": 1798055494292,
     "platform": "android",
     "type": "apk",
     "fileName": "shosetsuAndroid-plugin.apk",
     "fileSize": 6211496,
-    "downloadUrl": "https://github.com/aayush2622/DartotsuExtensionBridge/releases/download/latest/shosetsuAndroid-plugin.apk"
+    "downloadUrl": "https://github.com/HHO08/DartotsuExtensionBridge-Plus/releases/download/latest/shosetsuAndroid-plugin.apk"
   },
   {
     "name": "shosetsuDesktop",
-    "versionCode": 14,
-    "versionName": "1.0.14",
+    "versionCode": 15,
+    "versionName": "1.0.15",
     "description": "A plugin that allows you to run Shosetsu extensions on desktop using a custom runtime manager.",
     "author": "aayush262",
-    "createdAt": 1797257556056,
+    "createdAt": 1798055493670,
     "platform": "desktop",
     "type": "jar",
     "fileName": "shosetsuDesktop-plugin.jar",
     "fileSize": 68302914,
-    "downloadUrl": "https://github.com/aayush2622/DartotsuExtensionBridge/releases/download/latest/shosetsuDesktop-plugin.jar"
+    "downloadUrl": "https://github.com/HHO08/DartotsuExtensionBridge-Plus/releases/download/latest/shosetsuDesktop-plugin.jar"
   },
   {
     "name": "shosetsuDesktop",
-    "versionCode": 6,
-    "versionName": "1.0.6",
+    "versionCode": 7,
+    "versionName": "1.0.7",
     "description": "A plugin that allows you to run Shosetsu extensions on desktop using a custom runtime manager.",
     "author": "aayush262",
-    "createdAt": 1797257556559,
+    "createdAt": 1798055494093,
     "platform": "desktopSplit",
     "type": "jar",
     "fileName": "shosetsuDesktop-split.jar",
     "fileSize": 3629205,
-    "downloadUrl": "https://github.com/aayush2622/DartotsuExtensionBridge/releases/download/latest/shosetsuDesktop-split.jar",
+    "downloadUrl": "https://github.com/HHO08/DartotsuExtensionBridge-Plus/releases/download/latest/shosetsuDesktop-split.jar",
     "requires": {
-      "desktopCore": 12
+      "desktopCore": 13
     }
   },
   {
     "name": "tsundokuAndroid",
-    "versionCode": 37,
-    "versionName": "2.0.35",
+    "versionCode": 38,
+    "versionName": "2.0.36",
     "description": "A plugin that allows you to run Tsundoku extensions on android",
     "author": "aayush262",
-    "createdAt": 1797802420288,
+    "createdAt": 1798055504019,
     "platform": "android",
     "type": "apk",
     "fileName": "tsundokuAndroid-plugin.apk",
     "fileSize": 11872683,
-    "downloadUrl": "https://github.com/aayush2622/DartotsuExtensionBridge/releases/download/latest/tsundokuAndroid-plugin.apk"
+    "downloadUrl": "https://github.com/HHO08/DartotsuExtensionBridge-Plus/releases/download/latest/tsundokuAndroid-plugin.apk"
   },
   {
     "name": "tsundokuDesktop",
-    "versionCode": 50,
-    "versionName": "2.0.48",
+    "versionCode": 51,
+    "versionName": "2.0.49",
     "description": "A plugin that allows you to run Tsundoku extensions on desktop using a custom runtime manager.",
     "author": "aayush262",
-    "createdAt": 1797802419035,
+    "createdAt": 1798055501864,
     "platform": "desktop",
     "type": "jar",
     "fileName": "tsundokuDesktop-plugin.jar",
     "fileSize": 65595224,
-    "downloadUrl": "https://github.com/aayush2622/DartotsuExtensionBridge/releases/download/latest/tsundokuDesktop-plugin.jar"
+    "downloadUrl": "https://github.com/HHO08/DartotsuExtensionBridge-Plus/releases/download/latest/tsundokuDesktop-plugin.jar"
   },
   {
     "name": "tsundokuDesktop",
-    "versionCode": 45,
-    "versionName": "2.0.43",
+    "versionCode": 46,
+    "versionName": "2.0.44",
     "description": "A plugin that allows you to run Tsundoku extensions on desktop using a custom runtime manager.",
     "author": "aayush262",
-    "createdAt": 1797802419350,
+    "createdAt": 1798055502084,
     "platform": "desktopSplit",
     "type": "jar",
     "fileName": "tsundokuDesktop-split.jar",
     "fileSize": 921691,
-    "downloadUrl": "https://github.com/aayush2622/DartotsuExtensionBridge/releases/download/latest/tsundokuDesktop-split.jar",
+    "downloadUrl": "https://github.com/HHO08/DartotsuExtensionBridge-Plus/releases/download/latest/tsundokuDesktop-split.jar",
     "requires": {
-      "desktopCore": 12
+      "desktopCore": 13
     }
   }
 ]
