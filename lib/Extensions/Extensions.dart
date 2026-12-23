@@ -373,9 +373,16 @@ abstract class Extension {
     s.activeRepo.value = active;
     saveActiveRepo(type, active);
 
-    final all =
-        _primedRepos.remove(_primeKey(type, active.url)) ??
-        await fetchRepo(active, type);
+    final List<Source> all;
+    try {
+      all =
+          _primedRepos.remove(_primeKey(type, active.url)) ??
+          await fetchRepo(active, type);
+    } catch (e) {
+      // Otherwise the list keeps spinning forever.
+      s.loadingAvailable.value = false;
+      rethrow;
+    }
 
     final installed = s.installed.value;
     final installedIds = installed.map((e) => e.id).toSet();
@@ -467,7 +474,15 @@ abstract class Extension {
     final encoded = getVal<List<String>>('$id${type.name}Repos');
     if (encoded == null || encoded.isEmpty) return const [];
 
-    final repos = encoded.map((e) => Repo.fromJson(jsonDecode(e)));
+    // One damaged entry must not hide every other saved repository.
+    final repos = <Repo>[];
+    for (final e in encoded) {
+      try {
+        repos.add(Repo.fromJson(jsonDecode(e)));
+      } catch (err) {
+        Logger.log('Skipping a damaged $id repo entry: $err');
+      }
+    }
 
     return {for (final r in repos) r.url: r}.values.toList(growable: false);
   }

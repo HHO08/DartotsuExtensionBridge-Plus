@@ -117,7 +117,8 @@ class SoraExtensions extends Extension
         if (decoded.containsKey('sourceName')) {
           extensions = [decoded];
         } else {
-          extensions = decoded.values.cast<Map<String, dynamic>>();
+          // A stray non-object value must not empty the whole repository.
+          extensions = decoded.values.whereType<Map<String, dynamic>>();
         }
       } else {
         return const [];
@@ -223,8 +224,16 @@ class SoraExtensions extends Extension
   @override
   Stream<double> updateSource(Source source) {
     return progressStream((_) async {
-      final s = source as SSource;
+      var s = source as SSource;
       final type = s.itemType!;
+      // Use the script address of the newest index entry, which may have moved.
+      final latest = state(type).rawAvailable.value
+          .whereType<SSource>()
+          .where((e) => e.id == s.id)
+          .firstOrNull;
+      if (latest?.sourceCodeUrl != null) {
+        s.sourceCodeUrl = latest!.sourceCodeUrl;
+      }
       try {
         if (s.sourceCodeUrl == null) {
           throw Exception("Missing sourceCodeUrl");
@@ -242,6 +251,7 @@ class SoraExtensions extends Extension
 
         installed[index] = installed[index]
           ..sourceCode = res.body
+          ..sourceCodeUrl = s.sourceCodeUrl
           ..version = (s.hasUpdate ?? false)
               ? (s.versionLast ?? s.version)
               : s.version

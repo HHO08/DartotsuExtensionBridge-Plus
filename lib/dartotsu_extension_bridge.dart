@@ -21,7 +21,9 @@ export './Models/Video.dart';
 export './Network/CloudflareSolver.dart';
 export './Network/WebViewCookieSync.dart';
 // maybe needed sometimes
-export './Services/Mangayomi/Models/Source.dart';
+export './Services/Nuvio/Models/Source.dart';
+export './Services/Seanime/Models/Source.dart';
+export './Services/Stremio/Models/Source.dart';
 export './Services/LnReader/Models/Source.dart';
 export './Services/Legado/Models/LegadoSource.dart';
 export './Services/Kotatsu/KotatsuAndroid/Models/Source.dart';

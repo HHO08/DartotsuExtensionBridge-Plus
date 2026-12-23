@@ -19,7 +19,9 @@ import 'Services/Kotatsu/KotatsuAndroid/KotatsuExtensions.dart';
 import 'Services/Kotatsu/KotatsuDesktop/KotatsuDesktopExtensions.dart';
 import 'Services/Legado/LegadoExtensions.dart';
 import 'Services/LnReader/LnReaderExtensions.dart';
-import 'Services/Mangayomi/MangayomiExtensions.dart';
+import 'Services/Nuvio/NuvioPluginExtensions.dart';
+import 'Services/Seanime/SeanimeExtensions.dart';
+import 'Services/Stremio/StremioExtensions.dart';
 import 'Services/Shosetsu/ShosetsuDesktopExtensions.dart';
 import 'Services/Shosetsu/ShosetsuExtensions.dart';
 import 'Services/Sora/SoraExtensions.dart';
@@ -43,8 +45,10 @@ class ExtensionManager extends GetxController {
       Platform.isIOS;
 
   List<Extension Function()> get _extensionFactories => [
-    MangayomiExtensions.new,
     SoraExtensions.new,
+    StremioExtensions.new,
+    NuvioPluginExtensions.new,
+    SeanimeExtensions.new,
     LnReaderExtensions.new,
     LegadoExtensions.new,
     AidokuExtensions.new,

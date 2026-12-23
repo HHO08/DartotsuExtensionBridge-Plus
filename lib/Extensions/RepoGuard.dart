@@ -16,7 +16,9 @@ enum RepoFormat {
   tachiyomi('Aniyomi / Tsundoku'),
   iReader('IReader'),
   cloudStream('CloudStream'),
-  mangayomi('Mangayomi'),
+  stremio('Stremio'),
+  nuvio('Nuvio'),
+  seanime('Seanime'),
   sora('Sora'),
   lnReader('LNReader'),
   legado('Legado'),
@@ -97,6 +99,11 @@ RepoFormat? detectRepoFormat(List<int> bytes, {String? url}) {
   if (decoded is Map) {
     if (decoded['pluginLists'] is List) return RepoFormat.cloudStream;
     if (decoded.containsKey('sourceName')) return RepoFormat.sora;
+    if (decoded['scrapers'] is List) return RepoFormat.nuvio;
+    if (decoded['resources'] is List && decoded.containsKey('id')) {
+      return RepoFormat.stremio;
+    }
+    if (_isSeanime(decoded)) return RepoFormat.seanime;
     if (decoded.containsKey('scripts') && decoded.containsKey('libraries')) {
       return RepoFormat.shosetsu;
     }
@@ -123,22 +130,22 @@ RepoFormat? _formatOfEntries(List<dynamic> entries) {
         ? RepoFormat.iReader
         : RepoFormat.tachiyomi;
   }
+  if (_isSeanime(entry)) return RepoFormat.seanime;
   if (entry.containsKey('internalName')) return RepoFormat.cloudStream;
   if (entry.containsKey('bookSourceUrl')) return RepoFormat.legado;
   if (entry.containsKey('downloadURL') || entry.containsKey('iconURL')) {
     return RepoFormat.aidoku;
   }
   if (entry.containsKey('sourceName')) return RepoFormat.sora;
-  if (entry.containsKey('sourceCodeUrl') ||
-      entry.containsKey('sourceCodeLanguage') ||
-      entry.containsKey('isManga')) {
-    return RepoFormat.mangayomi;
-  }
   if (entry.containsKey('site') && '${entry['url']}'.endsWith('.js')) {
     return RepoFormat.lnReader;
   }
   return null;
 }
+
+bool _isSeanime(Map<dynamic, dynamic> entry) =>
+    entry['type'] == 'onlinestream-provider' ||
+    entry['type'] == 'manga-provider';
 
 String _head(List<int> bytes) => utf8.decode(
   bytes.length > 2048 ? bytes.sublist(0, 2048) : bytes,
