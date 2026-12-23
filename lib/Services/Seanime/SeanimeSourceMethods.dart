@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../Logger.dart';
 import '../../Settings/KvStore.dart';
 import '../../Extensions/SourceMethods.dart';
 import '../../Models/DEpisode.dart';
@@ -41,11 +42,21 @@ class SeanimeSourceMethods extends SourceMethods {
             prefs[key] = saved;
           } else if (f['default'] != null) {
             prefs[key] = f['default'];
+          } else {
+            prefs[key] = '';
           }
         }
       }
     }
     return prefs;
+  }
+
+  static const _separator = '\u0001';
+
+  static String _episodeUrl(Map<String, dynamic> episode) {
+    final url = episode['url']?.toString() ?? '';
+    final id = episode['id']?.toString() ?? url;
+    return url.isEmpty || url == id ? id : '$id$_separator$url';
   }
 
   Future<dynamic> _call(String method, [List<dynamic> args = const []]) {
@@ -138,9 +149,8 @@ class SeanimeSourceMethods extends SourceMethods {
               name: (title != null && title.isNotEmpty)
                   ? title
                   : (epNum.isNotEmpty ? 'Episode $epNum' : 'Episode'),
-              url: m['id']?.toString() ?? m['url']?.toString() ?? '',
+              url: _episodeUrl(m),
               episodeNumber: epNum,
-              description: m['url']?.toString(),
             ),
           );
         }
@@ -195,15 +205,21 @@ class SeanimeSourceMethods extends SourceMethods {
       }
     } catch (_) {}
 
+    // `id`, then the page url when the provider gave a different one. Entries
+    // saved by the previous release kept the page url in the description.
+    final parts = (episode.url ?? '').split(_separator);
     final epPayload = {
-      'id': episode.url ?? '',
+      'id': parts.first,
       'number': num.tryParse(episode.episodeNumber) ?? 1,
-      'url': episode.description ?? episode.url ?? '',
+      'url': parts.length > 1
+          ? parts[1]
+          : episode.description ?? parts.first,
       'title': episode.name ?? '',
       'provider': source.id ?? '',
     };
 
     final allVideos = <Video>[];
+    Object? failure;
     for (final serverName in serverNames) {
       try {
         final res = await _call('findEpisodeServer', [epPayload, serverName]);
@@ -243,17 +259,21 @@ class SeanimeSourceMethods extends SourceMethods {
           }
           allVideos.add(
             Video(
-              url,
               quality,
               url,
+              quality,
               headers: serverHeaders.isNotEmpty ? serverHeaders : null,
               subtitles: subs,
             ),
           );
         }
-      } catch (_) {}
+      } catch (e) {
+        failure = e;
+        Logger.log('Seanime ${source.name}: $serverName failed: $e');
+      }
     }
 
+    if (allVideos.isEmpty && failure != null) throw failure;
     return allVideos;
   }
 

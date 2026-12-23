@@ -14,8 +14,9 @@ class FetchBridge {
     String headersJson,
     String bodyKind,
     String bodyValue,
-    bool followRedirects,
-  ) async {
+    bool followRedirects, {
+    Duration timeout = const Duration(seconds: 8),
+  }) async {
     String effectiveUrl = url;
     if (effectiveUrl.contains('api.themoviedb.org')) {
       effectiveUrl = effectiveUrl.replaceFirst(
@@ -72,17 +73,42 @@ class FetchBridge {
           (effectiveUrl.contains('api.tmdb.org') ||
               effectiveUrl.contains('api.themoviedb.org'))
           ? const Duration(seconds: 4)
-          : const Duration(seconds: 8);
+          : timeout;
       final streamedResponse = await _client
           .send(request)
           .timeout(fetchTimeout);
-      final response = await http.Response.fromStream(streamedResponse);
+      var response = await http.Response.fromStream(streamedResponse);
+
+      // package:http only follows redirects for GET and HEAD.
+      final location = response.headers['location'];
+      if (followRedirects &&
+          method != 'GET' &&
+          method != 'HEAD' &&
+          location != null &&
+          const [301, 302, 303, 307, 308].contains(response.statusCode)) {
+        final keepsBody = response.statusCode >= 307;
+        final next = http.Request(
+          keepsBody ? method : 'GET',
+          uri.resolve(location),
+        )..headers.addAll(request.headers);
+        if (keepsBody) {
+          next.bodyBytes = request.bodyBytes;
+        } else {
+          next.headers.removeWhere(
+            (key, _) => key.toLowerCase().startsWith('content-'),
+          );
+        }
+        effectiveUrl = next.url.toString();
+        response = await http.Response.fromStream(
+          await _client.send(next).timeout(fetchTimeout),
+        ).timeout(fetchTimeout);
+      }
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         return _buildResponseJson(response, effectiveUrl);
       }
 
-      if (effectiveUrl.contains('api.themoviedb.org')) {
+      if (effectiveUrl.contains('api.tmdb.org')) {
         final fallbackBody = await _resolveTmdbFallback(effectiveUrl);
         if (fallbackBody != null) {
           return jsonEncode({
@@ -99,7 +125,7 @@ class FetchBridge {
 
       return _buildResponseJson(response, effectiveUrl);
     } catch (e) {
-      if (effectiveUrl.contains('api.themoviedb.org')) {
+      if (effectiveUrl.contains('api.tmdb.org')) {
         try {
           final fallbackBody = await _resolveTmdbFallback(effectiveUrl);
           if (fallbackBody != null) {

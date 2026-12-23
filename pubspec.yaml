@@ -46,10 +46,9 @@ dependencies:
   js_packer: ^0.0.6
   crypto: ^3.0.8
   wasd: ^0.6.2
+  # Vendored: upstream drops long (rope) strings, see packages/flutter_qjs.
   flutter_qjs:
-    git:
-      url: https://github.com/aayush2622/flutter_qjs.git
-      ref: dartotsu-ios-exedir-fix
+    path: packages/flutter_qjs
 
   epubx:
     git:
@@ -67,6 +66,7 @@ dev_dependencies:
 flutter:
   assets:
     - assets/images/
+    - assets/js/
   plugin:
     platforms:
       android:

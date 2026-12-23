@@ -64,6 +64,7 @@ class TorrServerAddon extends Addon {
   }
 
   Future<String>? _startStreamFuture;
+  String? _startStreamUrl;
 
   /// Convenience wrapper mirroring the old libtorrent addon's `startStream`:
   /// adds [url] (a magnet URI, an `http(s)://` link to a `.torrent` file, or a
@@ -81,17 +82,24 @@ class TorrServerAddon extends Addon {
     // overwrites _activeHash, silently orphaning the loser's torrent (and
     // its downloaded cache) on the server until the whole controller stops.
     final inFlight = _startStreamFuture;
-    if (inFlight != null) return inFlight;
+    if (inFlight != null && _startStreamUrl == url) return inFlight;
 
-    final future = _startStreamImpl(
+    Future<String> start() => _startStreamImpl(
       url: url,
       title: title,
       category: category,
       poster: poster,
     );
-    return _startStreamFuture = future.whenComplete(
-      () => _startStreamFuture = null,
-    );
+    // A different torrent waits its turn instead of getting the other's url.
+    final future = inFlight == null
+        ? start()
+        : inFlight.then((_) => start(), onError: (_) => start());
+    _startStreamUrl = url;
+    late final Future<String> tracked;
+    tracked = future.whenComplete(() {
+      if (identical(_startStreamFuture, tracked)) _startStreamFuture = null;
+    });
+    return _startStreamFuture = tracked;
   }
 
   Future<String> _startStreamImpl({
@@ -113,8 +121,12 @@ class TorrServerAddon extends Addon {
 
     _activeHash = added.hash;
 
-    final info = await _waitForMetadata(controller, added.hash);
-    final selected = _selectStreamableFile(info);
+    final info = await _waitForMetadata(
+      controller,
+      added.hash,
+      timeout: const Duration(seconds: 60),
+    );
+    final selected = _requestedFile(info, url) ?? _selectStreamableFile(info);
 
     if (selected == null) {
       throw Exception("No streamable file found in torrent.");
@@ -190,7 +202,9 @@ class TorrServerAddon extends Addon {
 
   /// Picks the file of [info] that best matches [episode]: the one whose name
   /// carries that number, otherwise the biggest streamable file.
-  TorrentFileStat? pickFile(TorrentInfo info, {double? episode}) {
+  TorrentFileStat? pickFile(TorrentInfo info, {double? episode, String? url}) {
+    final named = url == null ? null : _requestedFile(info, url);
+    if (named != null) return named;
     final candidates = [
       for (final file in info.fileStats)
         if (_streamableExtensions.contains(
@@ -251,6 +265,36 @@ class TorrServerAddon extends Addon {
     );
   }
 
+  /// The file a magnet built from a stream names: by `x.fn` (file name), or
+  /// by `so` (0-based index; TorrServer numbers files from 1).
+  TorrentFileStat? _requestedFile(TorrentInfo info, String url) {
+    if (!url.startsWith('magnet:')) return null;
+    final params = Uri.tryParse(url)?.queryParameters;
+    if (params == null) return null;
+
+    final candidates = [
+      for (final file in info.fileStats)
+        if (_streamableExtensions.contains(
+          p.extension(file.path).toLowerCase(),
+        ))
+          file,
+    ];
+    final name = params['x.fn'];
+    if (name != null) {
+      final wanted = p.basename(name).toLowerCase();
+      for (final file in candidates) {
+        if (p.basename(file.path).toLowerCase() == wanted) return file;
+      }
+    }
+    final index = int.tryParse(params['so'] ?? '');
+    if (index != null) {
+      for (final file in candidates) {
+        if (file.id == index + 1) return file;
+      }
+    }
+    return null;
+  }
+
   TorrentFileStat? _selectStreamableFile(TorrentInfo info) {
     TorrentFileStat? selected;
 
@@ -274,7 +318,14 @@ class TorrServerAddon extends Addon {
       p.join(dir.path, "${DateTime.now().millisecondsSinceEpoch}.torrent"),
     );
 
-    final response = await _client.get(Uri.parse(url));
+    final response = await _client
+        .get(Uri.parse(url))
+        .timeout(const Duration(seconds: 30));
+    if (response.statusCode != 200) {
+      throw Exception(
+        'Failed to download the torrent file (HTTP ${response.statusCode})',
+      );
+    }
     await file.writeAsBytes(response.bodyBytes);
 
     return file;

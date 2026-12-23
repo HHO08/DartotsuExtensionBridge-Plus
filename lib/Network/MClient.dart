@@ -49,19 +49,23 @@ class MClient {
     final host = proxyHost ?? uri.host;
     final port = proxyPort ?? uri.port;
 
-    // A proxy resolves the target host itself - only override DNS for the
-    // direct-connection case.
-    if (proxyHost == null) {
-      final dohUrl = DartotsuExtensionBridge.context.network?.dns;
-      if (dohUrl != null && dohUrl.isNotEmpty) {
-        final resolved = await _resolveViaDoh(dohUrl, host);
-        if (resolved != null) {
-          return Socket.startConnect(resolved, port);
-        }
-      }
+    // A proxy resolves the target host itself (and HttpClient tunnels TLS
+    // through it) - only override DNS for the direct-connection case.
+    if (proxyHost != null) return Socket.startConnect(host, port);
+
+    Object address = host;
+    final dohUrl = DartotsuExtensionBridge.context.network?.dns;
+    if (dohUrl != null && dohUrl.isNotEmpty) {
+      address = await _resolveViaDoh(dohUrl, host) ?? host;
     }
 
-    return Socket.startConnect(host, port);
+    // A connection factory has to do the TLS handshake itself.
+    final task = await Socket.startConnect(address, port);
+    if (uri.scheme != 'https') return task;
+    return ConnectionTask.fromSocket(
+      task.socket.then((socket) => SecureSocket.secure(socket, host: uri.host)),
+      task.cancel,
+    );
   }
 
   /// Client for large downloads: the app's [BridgeNetwork.downloadClient].

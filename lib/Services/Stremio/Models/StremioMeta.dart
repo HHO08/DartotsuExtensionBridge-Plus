@@ -266,7 +266,9 @@ class StremioMetaVideo {
       released: json['released']?.toString(),
       thumbnail: json['thumbnail']?.toString(),
       season: int.tryParse(json['season']?.toString() ?? ''),
-      episode: int.tryParse(json['episode']?.toString() ?? ''),
+      episode: int.tryParse(
+        (json['episode'] ?? json['number'])?.toString() ?? '',
+      ),
       overview: json['overview']?.toString() ?? json['description']?.toString(),
       available: json['available'] != false,
       streams: streams,

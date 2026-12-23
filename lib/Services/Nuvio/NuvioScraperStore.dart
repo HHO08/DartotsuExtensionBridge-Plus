@@ -1,8 +1,8 @@
 import 'dart:io';
 import 'package:crypto/crypto.dart';
-import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import '../../Network/MClient.dart';
 
 class NuvioScraperStore {
   static final Map<String, String> _memoryCache = {};
@@ -67,7 +67,7 @@ class NuvioScraperStore {
     final cleanUrl = url.trim();
     if (cleanUrl.isEmpty) return null;
     try {
-      final res = await http
+      final res = await MClient.init()
           .get(Uri.parse(cleanUrl))
           .timeout(const Duration(seconds: 20));
       if (res.statusCode == 200 && res.body.isNotEmpty) {

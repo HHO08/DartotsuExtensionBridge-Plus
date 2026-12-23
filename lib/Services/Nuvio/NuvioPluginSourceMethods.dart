@@ -10,6 +10,8 @@ import '../../Models/Pages.dart';
 import '../../Models/Source.dart';
 import '../../Models/SourcePreference.dart';
 import '../../Models/Video.dart';
+import '../../Network/MClient.dart';
+import '../Shared/Magnet.dart';
 import '../../Settings/KvStore.dart';
 import 'Models/PluginManifest.dart';
 import 'NuvioPluginExtensions.dart';
@@ -21,12 +23,24 @@ class NuvioPluginSourceMethods extends SourceMethods {
   final PluginScraper scraper;
   final String? repositoryUrl;
 
-  static final http.Client _httpClient = http.Client();
+  // The app's client: its DNS, proxy, cookies and Cloudflare handling.
+  static final http.Client _httpClient = MClient.init();
 
   NuvioPluginSourceMethods(this._source, this.scraper, {this.repositoryUrl});
 
   @override
   Source get source => _source;
+
+  static const _timeout = Duration(seconds: 15);
+
+  Future<http.Response> _searchRequest(String url) async {
+    try {
+      return await _httpClient.get(Uri.parse(url)).timeout(_timeout);
+    } catch (e) {
+      Logger.log('Nuvio search request failed: $e');
+      return http.Response('', 504);
+    }
+  }
 
   String _resolveMediaType() {
     if (scraper.supportedTypes.contains('movie') &&
@@ -42,11 +56,13 @@ class NuvioPluginSourceMethods extends SourceMethods {
     try {
       final type = _resolveMediaType();
       final skip = (page - 1) * 20;
-      final url = skip > 0
-          ? 'https://cinemeta-catalogs.strem.io/top/catalog/$type/top/skip=$skip.json'
-          : 'https://cinemeta-catalogs.strem.io/top/catalog/$type/top.json';
+      final url =
+          'https://cinemeta-catalogs.strem.io/top/catalog/$type/top/genre=Animation'
+          '${skip > 0 ? '&skip=$skip' : ''}.json';
 
-      final res = await _httpClient.get(Uri.parse(url));
+      final res = await _httpClient
+          .get(Uri.parse(url))
+          .timeout(_timeout);
       if (res.statusCode != 200) {
         return Pages(list: [], hasNextPage: false);
       }
@@ -84,7 +100,9 @@ class NuvioPluginSourceMethods extends SourceMethods {
           ? 'https://cinemeta-catalogs.strem.io/year/catalog/$type/year/skip=$skip.json'
           : 'https://cinemeta-catalogs.strem.io/year/catalog/$type/year.json';
 
-      final res = await _httpClient.get(Uri.parse(url));
+      final res = await _httpClient
+          .get(Uri.parse(url))
+          .timeout(_timeout);
       if (res.statusCode != 200) {
         return Pages(list: [], hasNextPage: false);
       }
@@ -135,20 +153,16 @@ class NuvioPluginSourceMethods extends SourceMethods {
       if (supportsSeries) {
         types.add('series');
         queries.add(
-          _httpClient.get(
-            Uri.parse(
-              'https://v3-cinemeta.strem.io/catalog/series/top/search=${Uri.encodeComponent(query)}.json',
-            ),
+          _searchRequest(
+            'https://v3-cinemeta.strem.io/catalog/series/top/search=${Uri.encodeComponent(query)}.json',
           ),
         );
       }
       if (supportsMovie) {
         types.add('movie');
         queries.add(
-          _httpClient.get(
-            Uri.parse(
-              'https://v3-cinemeta.strem.io/catalog/movie/top/search=${Uri.encodeComponent(query)}.json',
-            ),
+          _searchRequest(
+            'https://v3-cinemeta.strem.io/catalog/movie/top/search=${Uri.encodeComponent(query)}.json',
           ),
         );
       }
@@ -613,12 +627,12 @@ class NuvioPluginSourceMethods extends SourceMethods {
     }
     scraper.code = code;
 
-    final rawSettings =
-        KvStore.get<String>('nuvio_settings_${scraper.id}') ?? '{}';
-    Map<String, dynamic> currentSettings = {};
-    try {
-      currentSettings = Map<String, dynamic>.from(jsonDecode(rawSettings));
-    } catch (_) {}
+    // Declared defaults count as settings until the user changes them.
+    final currentSettings = <String, dynamic>{
+      for (final field in scraper.settings)
+        if (field.defaultValue != null) field.key: field.defaultValue,
+      ..._savedSettings(),
+    };
 
     final results = await NuvioPluginRuntime.executePlugin(
       scraperId: lookupId,
@@ -639,6 +653,12 @@ class NuvioPluginSourceMethods extends SourceMethods {
       final videoTitle = (res.name != null && res.name!.isNotEmpty)
           ? res.name!
           : (cleanTitle.isNotEmpty ? cleanTitle : scraper.name);
+      final detail =
+          cleanTitle.isNotEmpty &&
+              cleanTitle != videoTitle &&
+              cleanTitle != 'Stream'
+          ? '$videoTitle - $cleanTitle'
+          : videoTitle;
       final quality = res.quality ?? 'Auto';
       final trackSubs =
           res.subtitles
@@ -647,15 +667,10 @@ class NuvioPluginSourceMethods extends SourceMethods {
           [];
 
       if (res.infoHash != null && res.infoHash!.isNotEmpty) {
-        final hash = res.infoHash!.toLowerCase();
-
-        final streamUrl =
-            'magnet:?xt=urn:btih:$hash&dn=${Uri.encodeComponent(videoTitle)}';
-
         videoList.add(
           Video(
             '[P2P] $videoTitle',
-            streamUrl,
+            buildMagnet(res.infoHash!, name: videoTitle),
             quality,
             subtitles: trackSubs,
             headers: res.headers,
@@ -664,7 +679,7 @@ class NuvioPluginSourceMethods extends SourceMethods {
       } else if (res.url.isNotEmpty) {
         videoList.add(
           Video(
-            videoTitle,
+            detail,
             res.url,
             quality,
             subtitles: trackSubs,
@@ -685,8 +700,10 @@ class NuvioPluginSourceMethods extends SourceMethods {
   @override
   Future<List<SourcePreference>> getPreference() async {
     final preferences = <SourcePreference>[];
+    final saved = _savedSettings();
 
     for (final field in scraper.settings) {
+      final current = saved[field.key] ?? field.defaultValue;
       if (field.type == 'select') {
         preferences.add(
           SourcePreference(
@@ -696,7 +713,10 @@ class NuvioPluginSourceMethods extends SourceMethods {
               summary: field.description ?? '',
               entries: field.options.map((o) => o['label'] ?? '').toList(),
               entryValues: field.options.map((o) => o['value'] ?? '').toList(),
-              value: field.defaultValue?.toString() ?? '',
+              valueIndex: field.options
+                  .indexWhere((o) => o['value'] == current?.toString())
+                  .clamp(0, field.options.length),
+              value: current?.toString() ?? '',
             ),
           ),
         );
@@ -707,7 +727,7 @@ class NuvioPluginSourceMethods extends SourceMethods {
             checkBoxPreference: CheckBoxPreference(
               title: field.label,
               summary: field.description ?? '',
-              value: field.defaultValue == true || field.defaultValue == 'true',
+              value: current == true || current == 'true',
             ),
           ),
         );
@@ -718,7 +738,7 @@ class NuvioPluginSourceMethods extends SourceMethods {
             editTextPreference: EditTextPreference(
               title: field.label,
               summary: field.description ?? '',
-              value: field.defaultValue?.toString() ?? '',
+              value: current?.toString() ?? '',
             ),
           ),
         );
@@ -726,6 +746,16 @@ class NuvioPluginSourceMethods extends SourceMethods {
     }
 
     return preferences;
+  }
+
+  Map<String, dynamic> _savedSettings() {
+    try {
+      return Map<String, dynamic>.from(
+        jsonDecode(getVal<String>('nuvio_settings_${scraper.id}') ?? '{}'),
+      );
+    } catch (_) {
+      return {};
+    }
   }
 
   @override

@@ -1,4 +1,5 @@
 import '../../../Models/Video.dart';
+import '../../Shared/Magnet.dart';
 
 class StreamItem {
   final String? name;
@@ -79,38 +80,43 @@ class StreamItem {
     );
   }
 
-  Video toVideo() {
-    String playableUrl = '';
-    Map<String, String>? headers = behaviorHints?.proxyHeaders?.request;
+  /// The stream as something the player can open, or null when it only
+  /// points at a web page (`externalUrl`, `ytId`).
+  Video? toVideo() {
+    final String playableUrl;
+    final direct = url?.trim() ?? '';
+    final label = _oneLine(name) ?? addonName ?? 'Default';
+    final videoTitle = title ?? description ?? name ?? 'Stream';
 
-    if (url != null && url!.isNotEmpty) {
-      playableUrl = url!;
+    if (direct.isNotEmpty) {
+      playableUrl = direct;
     } else if (infoHash != null && infoHash!.isNotEmpty) {
-      final hash = infoHash!.toLowerCase();
-
-      final trackers = sources
-          .map((s) => '&tr=${Uri.encodeComponent(s)}')
-          .join('');
-      playableUrl =
-          'magnet:?xt=urn:btih:$hash&dn=${Uri.encodeComponent(title ?? name ?? "Torrent")}$trackers';
-    } else if (ytId != null && ytId!.isNotEmpty) {
-      playableUrl = 'https://www.youtube.com/watch?v=$ytId';
-    } else if (externalUrl != null && externalUrl!.isNotEmpty) {
-      playableUrl = externalUrl!;
+      playableUrl = buildMagnet(
+        infoHash!,
+        name: behaviorHints?.filename ?? videoTitle,
+        sources: sources,
+        fileIndex: fileIdx,
+        fileName: behaviorHints?.filename,
+      );
+    } else {
+      return null;
     }
-
-    final qualityLabel = name ?? 'Default';
-    final videoTitle = title ?? name ?? 'Stream';
-
-    final trackSubtitles = subtitles.map((s) => s.toTrack()).toList();
 
     return Video(
       videoTitle,
       playableUrl,
-      qualityLabel,
-      headers: headers,
-      subtitles: trackSubtitles,
+      label,
+      headers: behaviorHints?.proxyHeaders?.request,
+      subtitles: [
+        for (final s in subtitles)
+          if (s.url.isNotEmpty) s.toTrack(),
+      ],
     );
+  }
+
+  static String? _oneLine(String? text) {
+    final line = text?.replaceAll(RegExp(r'\s*\n\s*'), ' ').trim();
+    return line == null || line.isEmpty ? null : line;
   }
 
   Map<String, dynamic> toJson() => {

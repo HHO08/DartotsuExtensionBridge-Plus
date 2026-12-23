@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import '../../Network/MClient.dart';
 
 class StremioHttpClient {
-  static final http.Client _client = http.Client();
+  // The app's client: its DNS, proxy, cookies and Cloudflare handling.
+  static final http.Client _client = MClient.init();
   static final Map<String, Future<String>> _inFlightRequests = {};
 
   static const String defaultUserAgent =

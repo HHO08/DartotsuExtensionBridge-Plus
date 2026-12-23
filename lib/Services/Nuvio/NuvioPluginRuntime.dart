@@ -2,8 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter_qjs/flutter_qjs.dart';
 import '../../Logger.dart';
+import '../Shared/JsLibs.dart';
+import '../Shared/PendingWork.dart';
 import 'Bridges/CryptoBridge.dart';
-import 'Bridges/DomBridge.dart';
 import 'Bridges/FetchBridge.dart';
 import 'Models/PluginManifest.dart';
 import 'NuvioJsPolyfills.dart';
@@ -51,24 +52,18 @@ class NuvioPluginRuntime {
   }
 
   static void _freeJs(dynamic ref) {
-    if (ref == null) return;
-    try {
-      ref.destroy();
-    } catch (_) {
-      try {
-        ref.free();
-      } catch (_) {}
-    }
+    if (ref is! JSRef) return;
+    ref.destroy();
   }
 
   static void _setupBridges({
     required JavascriptRuntime runtime,
-    required DomBridge domBridge,
     required Completer<dynamic> resultCompleter,
     required String scraperId,
     required Map<String, dynamic>? scraperSettings,
     required String tmdbApiKey,
     required String callArgsJson,
+    required PendingWork pending,
   }) {
     final setToGlobal =
         runtime.evaluate("(key, val) => { this[key] = val; }").rawResult
@@ -97,66 +92,22 @@ class NuvioPluginRuntime {
         dynamic kind,
         dynamic val,
         dynamic red,
-      ) => FetchBridge.executeFetch(
-        url?.toString() ?? '',
-        method?.toString() ?? 'GET',
-        headers?.toString() ?? '{}',
-        kind?.toString() ?? 'NONE',
-        val?.toString() ?? '',
-        red == true,
+      ) => pending.track(
+        FetchBridge.executeFetch(
+          url?.toString() ?? '',
+          method?.toString() ?? 'GET',
+          headers?.toString() ?? '{}',
+          kind?.toString() ?? 'NONE',
+          val?.toString() ?? '',
+          red == true,
+        ),
+        PendingWork.abortedResponse,
       ),
     ]);
     setToGlobal.invoke([
-      '__cheerio_load',
-      (dynamic html) => domBridge.load(html?.toString() ?? ''),
+      '__native_sleep',
+      (dynamic ms) => pending.sleep(ms is num ? ms.toInt() : 0),
     ]);
-    setToGlobal.invoke([
-      '__cheerio_select',
-      (dynamic docId, dynamic sel) =>
-          domBridge.select(docId?.toString() ?? '', sel?.toString() ?? ''),
-    ]);
-    setToGlobal.invoke([
-      '__cheerio_find',
-      (dynamic docId, dynamic parentId, dynamic sel) => domBridge.find(
-        docId?.toString() ?? '',
-        parentId?.toString() ?? '',
-        sel?.toString() ?? '',
-      ),
-    ]);
-    setToGlobal.invoke([
-      '__cheerio_text',
-      (dynamic docId, dynamic idsCsv) =>
-          domBridge.text(docId?.toString() ?? '', idsCsv?.toString() ?? ''),
-    ]);
-    setToGlobal.invoke([
-      '__cheerio_inner_html',
-      (dynamic docId, dynamic id) =>
-          domBridge.innerHtml(docId?.toString() ?? '', id?.toString() ?? ''),
-    ]);
-    setToGlobal.invoke([
-      '__cheerio_html',
-      (dynamic docId, dynamic id) =>
-          domBridge.html(docId?.toString() ?? '', id?.toString() ?? ''),
-    ]);
-    setToGlobal.invoke([
-      '__cheerio_attr',
-      (dynamic docId, dynamic id, dynamic name) => domBridge.attr(
-        docId?.toString() ?? '',
-        id?.toString() ?? '',
-        name?.toString() ?? '',
-      ),
-    ]);
-    setToGlobal.invoke([
-      '__cheerio_next',
-      (dynamic docId, dynamic id) =>
-          domBridge.next(docId?.toString() ?? '', id?.toString() ?? ''),
-    ]);
-    setToGlobal.invoke([
-      '__cheerio_prev',
-      (dynamic docId, dynamic id) =>
-          domBridge.prev(docId?.toString() ?? '', id?.toString() ?? ''),
-    ]);
-
     setToGlobal.invoke([
       '__crypto_digest_hex_raw',
       (dynamic algo, dynamic hex) =>
@@ -244,8 +195,8 @@ class NuvioPluginRuntime {
     }
 
     final runtime = getJavascriptRuntime();
-    final domBridge = DomBridge();
     final resultCompleter = Completer<dynamic>();
+    final pending = PendingWork();
 
     final callArgsJson = jsonEncode({
       'tmdbId': tmdbId,
@@ -257,12 +208,12 @@ class NuvioPluginRuntime {
     try {
       _setupBridges(
         runtime: runtime,
-        domBridge: domBridge,
         resultCompleter: resultCompleter,
         scraperId: scraperId,
         scraperSettings: scraperSettings,
         tmdbApiKey: tmdbApiKey,
         callArgsJson: callArgsJson,
+        pending: pending,
       );
 
       runtime.onMessage('nuvio_console_log', (dynamic args) {
@@ -302,13 +253,8 @@ class NuvioPluginRuntime {
         );
       }
 
-      final hostPreamble = '''
-async function __plugin_sleep(ms) { await new Promise(r => setTimeout(r, ms)); }
-''';
-
       final fullScript =
           '''
-$hostPreamble
 ${NuvioJsPolyfills.staticPolyfillCode}
 var module = { exports: {} };
 var exports = module.exports;
@@ -318,6 +264,7 @@ $code
 ${NuvioJsPolyfills.staticCallCode}
 ''';
 
+      await JsLibs.addCheerio(runtime, code);
       runtime.evaluate(fullScript);
 
       final jobTimer = Timer.periodic(const Duration(milliseconds: 10), (_) {
@@ -362,9 +309,12 @@ ${NuvioJsPolyfills.staticCallCode}
     } catch (e) {
       Logger.log('Error executing Nuvio scraper ($scraperId): $e');
     } finally {
-      domBridge.clear();
       try {
-        runtime.localContext.clear();
+        runtime.evaluate('globalThis.__plugin_dead = true;');
+      } catch (_) {}
+      await pending.close();
+      try {
+        runtime.executePendingJob();
       } catch (_) {}
       try {
         runtime.evaluate('''
@@ -384,15 +334,7 @@ ${NuvioJsPolyfills.staticCallCode}
           delete globalThis.__get_call_args;
           delete globalThis.__capture_result;
           delete globalThis.__native_fetch;
-          delete globalThis.__cheerio_load;
-          delete globalThis.__cheerio_select;
-          delete globalThis.__cheerio_find;
-          delete globalThis.__cheerio_text;
-          delete globalThis.__cheerio_inner_html;
-          delete globalThis.__cheerio_html;
-          delete globalThis.__cheerio_attr;
-          delete globalThis.__cheerio_next;
-          delete globalThis.__cheerio_prev;
+          delete globalThis.__native_sleep;
           delete globalThis.__crypto_digest_hex_raw;
           delete globalThis.__crypto_hmac_hex_raw;
           delete globalThis.__crypto_pbkdf2_hex;
@@ -405,23 +347,7 @@ ${NuvioJsPolyfills.staticCallCode}
         ''');
       } catch (_) {}
       try {
-        runZoned(
-          () {
-            runtime.dispose();
-          },
-          zoneSpecification: ZoneSpecification(
-            print: (self, parent, zone, line) {
-              if (line.contains('reference leak') ||
-                  line.contains('JSError') ||
-                  line.contains('QuickJsRuntime2') ||
-                  line.contains('_JSFunction') ||
-                  line.contains('FLUTTER_NATIVEJS')) {
-                return;
-              }
-              parent.print(zone, line);
-            },
-          ),
-        );
+        runtime.dispose();
       } catch (_) {}
     }
     return [];
@@ -466,6 +392,7 @@ $code
 ${NuvioJsPolyfills.staticSettingsCallCode}
 ''';
 
+      await JsLibs.addCheerio(runtime, code);
       runtime.evaluate(fullScript);
 
       final jobTimer = Timer.periodic(const Duration(milliseconds: 10), (_) {
@@ -506,26 +433,7 @@ ${NuvioJsPolyfills.staticSettingsCallCode}
       Logger.log('Error getting settings layout ($scraperId): $e');
     } finally {
       try {
-        runtime.localContext.clear();
-      } catch (_) {}
-      try {
-        runZoned(
-          () {
-            runtime.dispose();
-          },
-          zoneSpecification: ZoneSpecification(
-            print: (self, parent, zone, line) {
-              if (line.contains('reference leak') ||
-                  line.contains('JSError') ||
-                  line.contains('QuickJsRuntime2') ||
-                  line.contains('_JSFunction') ||
-                  line.contains('FLUTTER_NATIVEJS')) {
-                return;
-              }
-              parent.print(zone, line);
-            },
-          ),
-        );
+        runtime.dispose();
       } catch (_) {}
     }
     return [];
